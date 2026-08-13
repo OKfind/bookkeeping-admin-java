@@ -9,7 +9,7 @@ import org.example.pojo.dto.Bill.SelectBillDto;
 import org.example.pojo.entity.Bill;
 import org.example.service.billService;
 import org.example.utils.AliOssUtil;
-import org.example.vo.BillVO;
+import org.example.vo.BillVo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -54,8 +54,8 @@ public class billController {
      */
     @Operation(summary = "查询当前用户的所有账单的流水状况")
     @GetMapping
-    public Result<List<BillVO>> selectUserBills(@Valid @ModelAttribute SelectBillDto selectBillDto){
-        List<BillVO> bills = billService.selectAllBill(selectBillDto);
+    public Result<List<BillVo>> selectUserBills(@Valid @ModelAttribute SelectBillDto selectBillDto){
+        List<BillVo> bills = billService.selectAllBill(selectBillDto);
         return Result.success(bills);
     }
 
@@ -81,5 +81,17 @@ public class billController {
     public Result deleteUserBillByPath(@PathVariable Integer id){
         billService.DeleteBill(id);
         return Result.success();
+    }
+
+    /**
+     * 查询当前用户当天流水状况
+     * @param id
+     * @return
+     */
+    @Operation(summary = "查询当前用户当天流水状况")
+    @GetMapping("/dailyFlow/{id}")
+    public Result<List<BillVo>> selectDailyFlow(@PathVariable Integer id){
+        List<BillVo> billVO = billService.selectDailyFlow(id);
+        return Result.success(billVO);
     }
 }

@@ -8,10 +8,11 @@ import org.example.pojo.entity.Bill;
 import org.example.pojo.entity.Category;
 import org.example.pojo.enums.BillPayType;
 import org.example.service.billService;
-import org.example.vo.BillVO;
+import org.example.vo.BillVo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
@@ -67,21 +68,24 @@ public class billServiceImpl implements billService {
      * @return
      */
     @Override
-    public List<BillVO> selectAllBill(SelectBillDto selectBillDto) {
-        // 1、解析传递过来的日期字符串
-        YearMonth yearMonth = YearMonth.parse(selectBillDto.getMonth(), DateTimeFormatter.ofPattern("yyyy-MM"));
+    public List<BillVo> selectAllBill(SelectBillDto selectBillDto) {
+        // 判断传递过来的月份是否为空
+        String month = selectBillDto.getMonth();
+
+        // 如果为空则采用当前的月份，不为空则采用传递过来的月份
+        YearMonth yearMonth = (month == null || month.isEmpty()) ? YearMonth.now() : YearMonth.parse(month,DateTimeFormatter.ofPattern("yyyy-MM"));
 
         // 2、计算该月的起始时间（1号 00：00：00）
         LocalDateTime startTime = yearMonth.atDay(1).atStartOfDay();
 
-        // 3、计算该月的结束时间（最后一天 23：59：59）
-        LocalDateTime endTime = yearMonth.atEndOfMonth().atTime(23,59,59);
+        // 3、计算该月的结束时间（2号 00：00：00）
+        LocalDateTime endTime = yearMonth.plusMonths(1).atDay(1).atStartOfDay();
 
         // 4、查询sql
         MPJLambdaWrapper<Bill> wrapper = new MPJLambdaWrapper<>();
         // 必传条件 userId和month
         wrapper.selectAll(Bill.class)
-                .selectAs(Category::getName, BillVO::getCategoryName)
+                .selectAs(Category::getName, BillVo::getCategoryName)
                 .leftJoin(Category.class, Category::getId, Bill::getCategoryId)
                 .eq(Bill::getUserId,selectBillDto.getUserId())
                 .ge(Bill::getBillTime, java.sql.Timestamp.valueOf(startTime))
@@ -92,7 +96,7 @@ public class billServiceImpl implements billService {
                 .eq(selectBillDto.getPayType() !=null,Bill::getPayType,selectBillDto.getPayType())
                 .eq(selectBillDto.getCategoryId() !=null,Bill::getCategoryId,selectBillDto.getCategoryId())
                 .orderByDesc(Bill::getBillTime);
-        return billMapper.selectJoinList(BillVO.class, wrapper);
+        return billMapper.selectJoinList(BillVo.class, wrapper);
     }
 
     /**
@@ -117,5 +121,25 @@ public class billServiceImpl implements billService {
             throw new ServiceException(400, "账单id为空");
         }
         billMapper.deleteById(id);
+    }
+
+    /**
+     * 查询当前用户当天流水状况
+     * @param id
+     * @return
+     */
+    @Override
+    public List<BillVo> selectDailyFlow(Integer id) {
+        MPJLambdaWrapper<Bill> wrapper = new MPJLambdaWrapper<>();
+
+        wrapper.selectAll(Bill.class)
+                .selectAs(Category::getName, BillVo::getCategoryName)
+                .leftJoin(Category.class,Category::getId,Bill::getCategoryId)
+                .eq(Bill::getUserId,id)
+                .ge(Bill::getBillTime, LocalDate.now().atStartOfDay())
+                .lt(Bill::getBillTime,LocalDate.now().plusDays(1).atStartOfDay())
+                .orderByDesc(Bill::getBillTime);
+
+        return billMapper.selectJoinList(BillVo.class,wrapper);
     }
 }

@@ -10,7 +10,9 @@ import org.example.pojo.dto.User.UpdateUserPwdDTO;
 import org.example.pojo.entity.User;
 import org.example.service.userService;
 import org.example.utils.AliOssUtil;
+import org.example.vo.UserVo;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -55,8 +57,8 @@ public class userController {
     // 获取用户基本信息
     @Operation(summary = "获取当前登录用户基本信息")
     @GetMapping
-    public Result<User> getUserInfo(@RequestHeader("Authorization") String token) {
-        User user = userService.getUserInfo(token);
+    public Result<UserVo> getUserInfo(@RequestHeader("Authorization") String token) {
+        UserVo user = userService.getUserInfo(token);
         return Result.success(user);
     }
 
@@ -64,8 +66,12 @@ public class userController {
     @Operation(summary = "编辑用户基本信息")
     @PutMapping
     public Result updateUserInfo(@Valid @RequestBody UpdateUserDTO updateUserDTO) {
+        String userPic = updateUserDTO.getUserPic();
+        if (StringUtils.hasText(userPic) && userPic.startsWith("data:")) {
+            userPic = aliOssUtil.uploadFile(userPic, (String) null);
+        }
         userService.updateUserInfo(updateUserDTO.getId(), updateUserDTO.getUsername(), updateUserDTO.getNickname(),
-                updateUserDTO.getEmail(), updateUserDTO.getPhone(), updateUserDTO.getUserPic());
+                updateUserDTO.getEmail(), updateUserDTO.getPhone(), userPic);
         return Result.success();
     }
 

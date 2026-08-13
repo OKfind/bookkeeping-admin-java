@@ -17,7 +17,6 @@ public class SelectBillDto {
     @JsonProperty("user_id")
     private Long userId;
 
-    @NotBlank(message = "查询月份不能为空")
     @Pattern(regexp = "^\\d{4}-\\d{2}$",message = "日期格式为年-月")
     private String month;
 

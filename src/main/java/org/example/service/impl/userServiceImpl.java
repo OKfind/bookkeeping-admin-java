@@ -1,12 +1,15 @@
 package org.example.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import org.example.exception.ServiceException;
 import org.example.mapper.userMapper;
+import org.example.pojo.entity.Bill;
 import org.example.pojo.entity.User;
 import org.example.service.userService;
 import org.example.utils.JWTUtil;
 import org.example.utils.MD5Util;
+import org.example.vo.UserVo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
@@ -124,16 +127,20 @@ public class userServiceImpl implements userService {
 
     // 获取用户基本信息
     @Override
-    public User getUserInfo(String token) {
+    public UserVo getUserInfo(String token) {
         Long userId = JWTUtil.getUserIdFromToken(token);
         if (userId == null) {
             throw new ServiceException(401, "Token无效");
         }
-        User u = userMapper.selectById(userId);
-        if (u == null) {
-            throw new ServiceException(400, "用户不存在");
-        }
-        return u;
+        MPJLambdaWrapper<User> wrapper = new MPJLambdaWrapper<>();
+        wrapper.selectAll(User.class)
+                .select("COUNT(b.id) AS billCount")
+                .select("COUNT(DISTINCT DATE(b.bill_time)) AS accountingDates")
+                .leftJoin(Bill.class, "b", Bill::getUserId, User::getId)
+                .eq(User::getId, userId)
+                .groupBy(User::getId);
+
+        return userMapper.selectJoinOne(UserVo.class,wrapper);
     }
 
     // 更新用户基本信息

@@ -12,7 +12,7 @@ import java.util.Date;
  * @description :TODO
  */
 @Data
-public class BillVO {
+public class BillVo {
     // bill 表的基础字段
     private Long id;
     @JsonProperty("user_id")
